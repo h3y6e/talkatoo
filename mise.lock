@@ -44,6 +44,53 @@ url = "https://github.com/jdx/mr-boxington/releases/download/v2.6.1/mbx-x86_64-p
 signer = "sigstore-oidc:https://github.com/jdx/mr-boxington/.github/workflows/release.yml"
 repository_ids = { repository = "1340721957" }
 
+[[tools."packslip:github.com/h3y6e/klevar"]]
+version = "2026.12.6"
+backend = "packslip:github.com/h3y6e/klevar"
+specifiers = ["2026.12.6"]
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.linux-arm64"]
+checksum = "sha256:34d980db2160ac04feb09cb2f71c07522672509aac6c6a2f1234bdfe54a098fb"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-linux-arm64.tar.xz"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.linux-arm64-musl"]
+checksum = "sha256:2cec0dc1873781282c8a56f3b7549622942c81441ce21d0acaf559ea7390beaf"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-linux-arm64-musl.tar.xz"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.linux-x64"]
+checksum = "sha256:735f6db3983d73d93c4b3082c4108c3d0f4cedb79e0df4e2b7e35f39f5df8fea"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-linux-x64.tar.xz"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.linux-x64-musl"]
+checksum = "sha256:700991808c0b8e4c4745cd80f79209eaefbb070191cfe7c8e1328174928bb334"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-linux-x64-musl.tar.xz"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.macos-arm64"]
+checksum = "sha256:a2b0698c00d1e1f64e1719c4bfb57025ca441340dfe69f2b1b31fd020f1af921"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-darwin-arm64.tar.xz"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.macos-x64"]
+checksum = "sha256:c7e86ceccb6dc6230cf2bc2ca8b16c29aff064d7cc026c944059bdff64ba94d5"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-darwin-x64.tar.xz"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
+[tools."packslip:github.com/h3y6e/klevar"."platforms.windows-x64"]
+checksum = "sha256:59cd692c85c420902dd51c04bcddca199b49c8f257aebaa3c2571b933daac3df"
+url = "https://github.com/h3y6e/klevar/releases/download/v2026.12.6/klevar-windows-x64.zip"
+signer = "sigstore-oidc:https://github.com/h3y6e/klevar/.github/workflows/release.yml"
+repository_ids = { repository = "1446977200" }
+
 [[tools.rust]]
 version = "1.101.0"
 backend = "core:rust"
