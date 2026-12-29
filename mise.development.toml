@@ -1,0 +1,6 @@
+[settings.skills]
+auto_sync = true
+dirs = [".agents/skills", ".claude/skills"]
+
+[skills]
+designing-cli = { source = "github:h3y6e/agent-skills" }
