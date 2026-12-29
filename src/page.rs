@@ -246,6 +246,20 @@ mod tests {
     }
 
     #[test]
+    fn when_two_dump_lines_are_swapped_parsing_it_fails() {
+        // Arrange
+        let clean = dump(&sector(7, &page()));
+        let mut lines: Vec<_> = clean.split_inclusive("\r\n").collect();
+        lines.swap(98, 99);
+
+        // Act
+        let result = parse_dump(&lines.concat());
+
+        // Assert
+        assert_eq!(result, Err(Invalid::Line(98)));
+    }
+
+    #[test]
     fn when_a_byte_changed_but_the_dump_is_well_formed_decoding_it_fails() {
         // Arrange
         let mut sector = sector(7, &page());

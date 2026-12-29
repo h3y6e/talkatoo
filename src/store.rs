@@ -82,3 +82,28 @@ pub fn write_whole(path: &Path, contents: &[u8]) -> Result<()> {
     };
     write().map_err(|cause| Error::file("write", path, cause))
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::Read;
+
+    use super::*;
+
+    #[test]
+    fn when_a_page_is_already_stored_saving_it_again_replaces_the_file_instead_of_rewriting_it() {
+        // Arrange
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path(), "42");
+        store.save_page(10, b"old").unwrap();
+        let mut old = fs::File::open(store.page_path(10)).unwrap();
+
+        // Act
+        store.save_page(10, b"new contents").unwrap();
+
+        // Assert
+        let mut seen = String::new();
+        old.read_to_string(&mut seen).unwrap();
+        assert_eq!(seen, "old");
+        assert_eq!(store.load_page(10).unwrap().unwrap(), b"new contents");
+    }
+}
