@@ -6,11 +6,13 @@ use std::{
     time::{Duration, Instant},
 };
 
+use serde::Serialize;
 use serialport::{SerialPort, SerialPortType};
 
 use crate::{
     debug_log,
     error::{Code, Error, Result},
+    output::counted,
     page::{self, Invalid},
     signal,
 };
@@ -22,13 +24,20 @@ const POLL: Duration = Duration::from_millis(50);
 const SILENCE: Duration = Duration::from_secs(3);
 const OUTPUT_LIMIT: Duration = Duration::from_secs(10);
 const SETTLED: Duration = Duration::from_millis(300);
+const FULL_URL: &str = "https://h3y6e.github.io/talkatoo/formats/flash-storage.html";
 const PROMPT: &str = "\x1b[1;32muart:~$ ";
 const FIRST_SECTOR: u32 = 768;
 const ATTEMPTS: usize = 3;
 const STATUS_INTERVAL: Duration = Duration::from_secs(1);
 /// Pauses between recordings of one measured conversation lasted up to 38 seconds.
 pub const QUIET: Duration = Duration::from_secs(60);
-const QUIET_LIMIT: Duration = Duration::from_secs(5 * 60);
+/// The device stores a page every 1 to 2 seconds while it records, and at most about one a
+/// minute while it does not.
+const IDLE_PAGE_CHECK: Duration = Duration::from_secs(10);
+/// A read takes 1.64 seconds; the checks after idle pages add the rest.
+const SECONDS_PER_READ: f64 = 1.94;
+/// Pages also hold idle time and short recordings, so estimates vary from 1.3 to 1.55.
+const SECONDS_RECORDED_PER_PAGE: f64 = 1.4;
 
 /// Every command this program can send. Neither changes stored data, but reading a sector
 /// while the device records makes it reboot, so only `read_page` does that.
@@ -54,20 +63,34 @@ pub struct Status {
     pub storage: String,
     oldest: u32,
     newest: u32,
+    free_pages: u32,
     total_pages: u32,
     /// Counts up whenever a recording starts or ends.
     session: u64,
     /// Counts up whenever the device starts.
-    run: u64,
+    pub run: u64,
 }
 
 impl Status {
-    fn sessions(&self) -> (&str, u64, u64) {
-        (&self.storage, self.session, self.run)
+    fn change_since(&self, earlier: &Self) -> Change {
+        let sessions = |status: &Self| (status.session, status.run);
+        if self.storage != earlier.storage || sessions(self) != sessions(earlier) {
+            Change::Recording
+        } else if self.newest == earlier.newest {
+            Change::None
+        } else if self.newest == earlier.newest.wrapping_add(1) {
+            Change::OnePage
+        } else {
+            Change::Recording
+        }
     }
 
-    fn unchanged_since(&self, earlier: &Self) -> bool {
-        self.newest == earlier.newest && self.sessions() == earlier.sessions()
+    pub fn room(&self) -> Room {
+        Room {
+            free_pages: self.free_pages,
+            total_pages: self.total_pages,
+            nearly_full: self.free_pages < self.total_pages / 10,
+        }
     }
 
     /// The device reports the page before the next one as the newest, which wraps around
@@ -98,6 +121,7 @@ impl Status {
                 .to_owned(),
             oldest: field("OLDEST")?.parse().ok()?,
             newest: field("NEWEST")?.parse().ok()?,
+            free_pages: field("FREE_PAGES")?.parse().ok()?,
             total_pages: field("TOTAL_PAGES")?.parse().ok().filter(|&n| n > 0)?,
             session: field("STORAGE_SESSION")?.parse().ok()?,
             run: field("STORAGE_RUN")?.parse().ok()?,
@@ -105,11 +129,74 @@ impl Status {
     }
 }
 
+#[derive(PartialEq, Eq)]
+enum Change {
+    None,
+    /// An idle page or the first sign of a recording: only the next seconds tell.
+    OnePage,
+    /// A recording began, ended, or goes on, or the device restarted.
+    Recording,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Room {
+    pub free_pages: u32,
+    pub total_pages: u32,
+    pub nearly_full: bool,
+}
+
+impl fmt::Display for Room {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let hours = f64::from(self.free_pages) * SECONDS_RECORDED_PER_PAGE / 3600.0;
+        write!(
+            f,
+            "free on the Pendant: {} of {} pages, room for about {hours:.0} hours",
+            self.free_pages, self.total_pages
+        )?;
+        if self.nearly_full {
+            write!(
+                f,
+                "\nwarning: the Pendant is nearly full and stops recording once it is; talkatoo \
+                 never deletes from it, see {FULL_URL}"
+            )?;
+        }
+        Ok(())
+    }
+}
+
+pub fn pages_to_read(pages: usize, is_exact: bool) -> String {
+    let minutes = (pages as f64 * SECONDS_PER_READ / 60.0).ceil();
+    let time = match (pages, minutes) {
+        (0, _) => String::new(),
+        (_, ..=1.0) => ", about 1 minute to read".to_owned(),
+        (_, ..120.0) => format!(", about {minutes:.0} minutes to read"),
+        _ => format!(", about {:.0} hours to read", minutes / 60.0),
+    };
+    let more = if is_exact {
+        ""
+    } else {
+        "; may be more, because the Pendant restarted since the last sync"
+    };
+    format!("{}{time}{more}", counted(pages, "page"))
+}
+
 /// Proof that the device was found quiet, without which no page can be read: reading while
 /// it records makes it reboot, lose audio, and set its clock back.
-pub struct Quiet<'a> {
+pub struct Quiet {
     status: Status,
-    report: &'a dyn Fn(Duration),
+}
+
+impl Quiet {
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+}
+
+#[derive(Debug)]
+pub enum PageRead {
+    Intact(Vec<u8>),
+    Damaged(Error),
+    NotQuiet,
 }
 
 pub trait Port: Read + Write {
@@ -199,79 +286,58 @@ impl<P: Port> Device<P> {
         .fix("reconnect the Pendant, then run the command again"))
     }
 
-    /// Waits until the device has recorded nothing for `QUIET`, reporting for how long so far.
-    pub fn wait_until_quiet<'a>(
-        &mut self,
-        since: Status,
-        report: &'a dyn Fn(Duration),
-    ) -> Result<Quiet<'a>> {
-        let storage = since.storage.clone();
-        self.watch(since, report, |status| {
-            if status.storage == storage {
-                return Ok(());
-            }
-            Err(not_quiet("the storage of the Pendant was cleared"))
-        })
-    }
-
-    fn watch<'a>(
-        &mut self,
-        mut status: Status,
-        report: &'a dyn Fn(Duration),
-        accept: impl Fn(&Status) -> Result<()>,
-    ) -> Result<Quiet<'a>> {
+    /// Waits until the device has shown no sign of recording for `QUIET`, however long that
+    /// takes, reporting for how long it has been quiet so far.
+    pub fn wait_until_quiet(&mut self, report: &dyn Fn(Duration)) -> Result<Quiet> {
+        let mut status = self.status()?;
         let mut quiet = Duration::ZERO;
-        let mut waited = Duration::ZERO;
-        while quiet < QUIET {
-            if waited >= QUIET_LIMIT {
-                return Err(not_quiet(format!(
-                    "the Pendant was not quiet for {} seconds in a row within {} minutes, so it \
-                     may be recording",
-                    QUIET.as_secs(),
-                    QUIET_LIMIT.as_secs() / 60
-                )));
-            }
-            report(quiet);
+        let mut unconfirmed = Duration::ZERO;
+        while quiet < QUIET || !unconfirmed.is_zero() {
+            report(quiet.min(QUIET));
             self.port.pause(STATUS_INTERVAL);
-            waited += STATUS_INTERVAL;
             let next = self.status()?;
-            accept(&next)?;
-            quiet = if next.unchanged_since(&status) {
-                quiet + STATUS_INTERVAL
+            quiet += STATUS_INTERVAL;
+            let change = next.change_since(&status);
+            if change == Change::None {
+                unconfirmed = unconfirmed.saturating_sub(STATUS_INTERVAL);
             } else {
-                Duration::ZERO
-            };
+                if change == Change::Recording || !unconfirmed.is_zero() {
+                    quiet = Duration::ZERO;
+                }
+                unconfirmed = IDLE_PAGE_CHECK;
+            }
             status = next;
         }
-        report(quiet);
-        Ok(Quiet { status, report })
+        Ok(Quiet { status })
     }
 
-    fn confirm_quiet(&mut self, quiet: &mut Quiet) -> Result<()> {
-        let sessions = quiet.status.sessions();
-        let accept = |status: &Status| {
-            if status.sessions() == sessions {
-                return Ok(());
-            }
-            Err(not_quiet(
-                "the Pendant started recording, restarted, or cleared its storage, so no more pages were read",
-            ))
-        };
+    fn is_still_quiet(&mut self, quiet: &mut Quiet) -> Result<bool> {
         let status = self.status()?;
-        accept(&status)?;
-        if !status.unchanged_since(&quiet.status) {
-            *quiet = self.watch(status, quiet.report, accept)?;
+        match status.change_since(&quiet.status) {
+            Change::None => return Ok(true),
+            Change::Recording => return Ok(false),
+            Change::OnePage => quiet.status = status,
         }
-        Ok(())
+        let mut watched = Duration::ZERO;
+        while watched < IDLE_PAGE_CHECK {
+            self.port.pause(STATUS_INTERVAL);
+            watched += STATUS_INTERVAL;
+            if self.status()?.change_since(&quiet.status) != Change::None {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// Reads a page, checking before every attempt that the device is still quiet. A read
     /// that never ends is not repeated, because the device may be restarting.
-    pub fn read_page(&mut self, quiet: &mut Quiet, page: u32) -> Result<Vec<u8>> {
+    pub fn read_page(&mut self, quiet: &mut Quiet, page: u32) -> Result<PageRead> {
         let command = Command::ReadSector(quiet.status.sector(page));
         let mut attempt = 1;
         let invalid = loop {
-            self.confirm_quiet(quiet)?;
+            if !self.is_still_quiet(quiet)? {
+                return Ok(PageRead::NotQuiet);
+            }
             let dump = self
                 .run(command)
                 .and_then(|reply| reply.ok_or_else(silent))
@@ -279,7 +345,7 @@ impl<P: Port> Device<P> {
             let checked = page::parse_dump(&dump)
                 .and_then(|sector| page::decode(&sector, page).map(|_| sector));
             let invalid = match checked {
-                Ok(sector) => return Ok(sector),
+                Ok(sector) => return Ok(PageRead::Intact(sector)),
                 Err(invalid) => invalid,
             };
             debug_log::write(format_args!("page {page} rejected: {invalid}"));
@@ -289,22 +355,20 @@ impl<P: Port> Device<P> {
             attempt += 1;
             self.settle()?;
         };
-        Err(match invalid {
+        Ok(PageRead::Damaged(match invalid {
             Invalid::Erased => Error::new(
                 Code::PageErased,
                 format!("page {page} is erased on the Pendant"),
-            )
-            .fix("pull the pages before and after it separately"),
+            ),
             Invalid::PageNumber { found, .. } => Error::new(
-                Code::PageOutOfRange,
-                format!("page {page} is no longer on the Pendant: page {found} replaced it"),
-            )
-            .fix("pull a range that starts later"),
+                Code::PageReplaced,
+                format!("page {page} is not on the Pendant: page {found} is in its place"),
+            ),
             invalid => Error::new(
                 Code::PageGarbled,
                 format!("page {page} did not arrive intact in {ATTEMPTS} reads: {invalid}"),
             ),
-        })
+        }))
     }
 
     fn run(&mut self, command: Command) -> Result<Option<String>> {
@@ -365,10 +429,6 @@ impl<P: Port> Device<P> {
             }
         }
     }
-}
-
-fn not_quiet(message: impl Into<String>) -> Error {
-    Error::new(Code::DeviceNotQuiet, message)
 }
 
 fn unfinished_read(error: Error) -> Error {
@@ -436,7 +496,7 @@ pub mod fake {
     #[derive(Default)]
     pub struct FakePort {
         pub statuses: VecDeque<String>,
-        pub reads: VecDeque<PageRead>,
+        pub reads: VecDeque<Reply>,
         pub waited: Duration,
         commands: Vec<String>,
         typed: String,
@@ -445,19 +505,19 @@ pub mod fake {
     }
 
     /// The reply to a page read, and the statuses that follow it if they change.
-    pub struct PageRead {
+    pub struct Reply {
         reply: String,
         then: Vec<String>,
     }
 
-    pub fn read(reply: impl Into<String>) -> PageRead {
-        PageRead {
+    pub fn read(reply: impl Into<String>) -> Reply {
+        Reply {
             reply: reply.into(),
             then: Vec::new(),
         }
     }
 
-    impl PageRead {
+    impl Reply {
         pub fn then(mut self, statuses: impl IntoIterator<Item = String>) -> Self {
             self.then = statuses.into_iter().collect();
             self
@@ -466,7 +526,7 @@ pub mod fake {
 
     pub fn device(
         statuses: impl IntoIterator<Item = String>,
-        reads: impl IntoIterator<Item = PageRead>,
+        reads: impl IntoIterator<Item = Reply>,
     ) -> Device<FakePort> {
         Device {
             port: FakePort {
@@ -575,12 +635,9 @@ mod tests {
 
     const NEWEST: u32 = 95_240;
 
-    fn quiet() -> Quiet<'static> {
+    fn quiet() -> Quiet {
         let status = Status::parse(&status_reply(95_230, NEWEST)).unwrap();
-        Quiet {
-            status,
-            report: &|_| (),
-        }
+        Quiet { status }
     }
 
     #[test]
@@ -595,7 +652,7 @@ mod tests {
         let read = device.read_page(&mut quiet(), 95_233).unwrap();
 
         // Assert
-        assert_eq!(read, sector);
+        assert!(matches!(read, PageRead::Intact(read) if read == sector));
         assert_eq!(
             device.commands(),
             ["storage status", "ftl read_sector 769"].repeat(2)
@@ -603,7 +660,7 @@ mod tests {
     }
 
     #[test]
-    fn when_every_copy_of_a_page_is_garbled_reading_it_fails() {
+    fn when_every_copy_of_a_page_is_garbled_reading_it_returns_no_page() {
         // Arrange
         let garbled = fixture::dump(&fixture::sector(95_233, &FlashPage::default())) + "log\r\n";
         let mut device = device(
@@ -612,10 +669,10 @@ mod tests {
         );
 
         // Act
-        let error = device.read_page(&mut quiet(), 95_233).unwrap_err();
+        let read = device.read_page(&mut quiet(), 95_233).unwrap();
 
         // Assert
-        assert_eq!(error.code, Code::PageGarbled);
+        assert!(matches!(read, PageRead::Damaged(error) if error.code == Code::PageGarbled));
     }
 
     #[test]
@@ -711,6 +768,23 @@ mod tests {
         // Assert
         assert_eq!(status.storage, "42");
         assert_eq!(status.pages(), Some(10..=20));
+    }
+
+    #[test]
+    fn when_less_than_a_tenth_of_the_pages_is_free_the_room_left_warns_that_the_pendant_is_nearly_full()
+     {
+        for (free, nearly_full) in [(9_522, true), (9_523, false)] {
+            // Arrange
+            let reply = status_reply(10, 20).replace("FREE_PAGES 1", &format!("FREE_PAGES {free}"));
+            let mut device = device([reply], []);
+
+            // Act
+            let room = device.status().unwrap().room();
+
+            // Assert
+            assert_eq!(room.nearly_full, nearly_full);
+            assert_eq!(room.to_string().contains("warning"), nearly_full);
+        }
     }
 
     #[test]

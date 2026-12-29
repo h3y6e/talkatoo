@@ -2,7 +2,7 @@
 import ael
 import ael.ref
 
-COMPONENTS = ["cli", "device", "export", "format", "pull", "serialport", "shared", "store"]
+COMPONENTS = ["cli", "device", "format", "serialport", "shared", "status", "store", "sync"]
 
 schema Component[slug: str](ael.Component):
     """A component that may use only the components in `needs`; every other one is forbidden."""

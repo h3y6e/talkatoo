@@ -106,6 +106,12 @@ impl Recordings {
         Ok(())
     }
 
+    /// Takes the recordings that no later page can continue.
+    pub fn take_closed(&mut self) -> Vec<Recording> {
+        let closed = self.0.len().saturating_sub(1);
+        self.0.drain(..closed).collect()
+    }
+
     pub fn finish(self) -> Vec<Recording> {
         self.0
     }

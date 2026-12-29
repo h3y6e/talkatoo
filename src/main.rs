@@ -4,13 +4,14 @@ mod debug_log;
 mod device;
 mod dirs;
 mod error;
-mod export;
 mod output;
 mod page;
-mod pull;
+mod position;
 mod recording;
 mod signal;
+mod status;
 mod store;
+mod sync;
 
 use std::{
     ffi::{OsStr, OsString},
@@ -75,8 +76,8 @@ fn run(command: Command, output: &Output) -> Result<()> {
         eprintln!("debug log: {}", debug_log::open()?.display());
     }
     match command {
-        Command::Pull(pull) => pull.run(output),
-        Command::Export(export) => export.run(output),
+        Command::Sync(sync) => sync.run(output),
+        Command::Status(status) => status.run(output),
     }
 }
 

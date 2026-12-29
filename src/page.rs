@@ -5,10 +5,14 @@ use prost::Message;
 pub const SECTOR_SIZE: usize = 4096;
 const BYTES_PER_LINE: usize = 16;
 const PAGE_NUMBER_AT: usize = 0x12;
+/// Unix seconds, taken when the page was written.
+const WRITTEN_AT: usize = 0x16;
 const LENGTH_AT: usize = 0x38;
 const PAYLOAD_AT: usize = 0x3C;
 const CHECKSUM_AT: usize = SECTOR_SIZE - 4;
 const ERASED: u32 = u32::MAX;
+/// Earlier times count from the start of the device, whose clock was not yet set: 2020-01-01.
+const CLOCK_SET_MS: i64 = 1_577_836_800_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Invalid {
@@ -136,7 +140,14 @@ pub fn decode(sector: &[u8], expected: u32) -> Result<FlashPage, Invalid> {
     let payload = sector[PAYLOAD_AT..CHECKSUM_AT]
         .get(..length as usize)
         .ok_or(Invalid::Length(length))?;
-    FlashPage::decode(payload).map_err(|cause| Invalid::Payload(cause.to_string()))
+    let mut page =
+        FlashPage::decode(payload).map_err(|cause| Invalid::Payload(cause.to_string()))?;
+    if page.time_ms < CLOCK_SET_MS {
+        let written_ms = i64::from(u32_at(sector, WRITTEN_AT)) * 1000;
+        let last_offset_ms = page.chunks.last().map_or(0, |chunk| chunk.offset_ms);
+        page.time_ms = written_ms.saturating_sub(last_offset_ms);
+    }
+    Ok(page)
 }
 
 fn u32_at(sector: &[u8], at: usize) -> u32 {
@@ -161,6 +172,14 @@ pub mod fixture {
         sector[PAGE_NUMBER_AT..][..4].copy_from_slice(&number.to_le_bytes());
         sector[LENGTH_AT..][..4].copy_from_slice(&(payload.len() as u32).to_le_bytes());
         sector[PAYLOAD_AT..][..payload.len()].copy_from_slice(&payload);
+        let checksum = crc32fast::hash(&sector[..CHECKSUM_AT]);
+        sector[CHECKSUM_AT..].copy_from_slice(&checksum.to_le_bytes());
+        sector
+    }
+
+    pub fn sector_written_at(seconds: u32, number: u32, page: &FlashPage) -> Vec<u8> {
+        let mut sector = sector(number, page);
+        sector[WRITTEN_AT..][..4].copy_from_slice(&seconds.to_le_bytes());
         let checksum = crc32fast::hash(&sector[..CHECKSUM_AT]);
         sector[CHECKSUM_AT..].copy_from_slice(&checksum.to_le_bytes());
         sector
@@ -290,6 +309,22 @@ mod tests {
                 found: 6
             })
         );
+    }
+
+    #[test]
+    fn when_a_page_began_before_the_clock_was_set_decoding_it_dates_it_from_the_time_of_writing() {
+        // Arrange
+        let page = FlashPage {
+            time_ms: 841,
+            chunks: audio(0, 51),
+        };
+        let sector = sector_written_at(1_700_000_001, 7, &page);
+
+        // Act
+        let decoded = decode(&sector, 7).unwrap();
+
+        // Assert
+        assert_eq!(decoded.time_ms, 1_700_000_000_000);
     }
 
     #[test]
