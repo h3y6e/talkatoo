@@ -1,0 +1,30 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  MISE_ENV: ci
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: jdx/mise-action@v5.8.0
+      - uses: jdx/mr-boxington-action@v1.10.2
+      - run: sudo apt-get update && sudo apt-get install --yes libudev-dev
+      - run: ael --no-daemon check --strict
+      - run: ael --no-daemon vet --json | jq -e '.divergences.total == 0 and (.advisories | length) == 0'
+        shell: bash
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked

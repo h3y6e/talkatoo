@@ -142,3 +142,6 @@ repository_ids = { repository = "1446977200" }
 version = "1.101.0"
 backend = "core:rust"
 specifiers = ["1.101.0"]
+
+[tools.rust.options]
+components = "clippy,rustfmt"
