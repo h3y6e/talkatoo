@@ -3,6 +3,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
+pub use signal_hook::consts::SIGPIPE;
 use signal_hook::consts::{SIGINT, SIGTERM};
 
 use crate::error::{Code, Error, Result};

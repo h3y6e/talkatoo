@@ -1,5 +1,5 @@
 use std::{
-    env, fs, io,
+    fs, io,
     io::Write,
     path::{Path, PathBuf},
 };
@@ -10,20 +10,6 @@ use crate::error::{Error, Result};
 
 /// Version of the directory layout, independent of the CLI version.
 const LAYOUT: &str = "v1";
-
-pub fn xdg_dir(variable: &str, default: &str) -> Result<PathBuf> {
-    let base = match env::var_os(variable).map(PathBuf::from) {
-        Some(dir) if dir.is_absolute() => dir,
-        _ => env::home_dir()
-            .ok_or_else(|| Error::unexpected("cannot choose a directory", "no home directory"))?
-            .join(default),
-    };
-    Ok(base.join("talkatoo"))
-}
-
-pub fn default_data_dir() -> Result<PathBuf> {
-    xdg_dir("XDG_DATA_HOME", ".local/share")
-}
 
 /// Raw pages and audio of one flash storage, which numbers its pages on its own.
 pub struct Store {

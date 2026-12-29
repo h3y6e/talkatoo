@@ -1,6 +1,6 @@
 use std::{
     backtrace::Backtrace,
-    fmt, io,
+    fmt,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -75,14 +75,5 @@ impl Error {
 
     pub fn file(action: &str, path: &Path, cause: impl fmt::Display) -> Self {
         Self::unexpected(format_args!("cannot {action} {}", path.display()), cause)
-    }
-
-    pub fn stdout(cause: io::Error) -> Self {
-        if cause.kind() == io::ErrorKind::BrokenPipe {
-            let mut error = Self::new(Code::OutputClosed, "stdout was closed");
-            error.signal = Some(signal_hook::consts::SIGPIPE);
-            return error;
-        }
-        Self::unexpected("cannot write to stdout", cause)
     }
 }

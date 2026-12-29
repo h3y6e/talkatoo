@@ -9,8 +9,8 @@ use std::{
 use jiff::Timestamp;
 
 use crate::{
+    dirs,
     error::{Error, Result},
-    store::xdg_dir,
 };
 
 const MAX_LINE: usize = 200;
@@ -18,7 +18,7 @@ const MAX_LINE: usize = 200;
 static LOG: OnceLock<Mutex<File>> = OnceLock::new();
 
 pub fn open() -> Result<PathBuf> {
-    let dir = xdg_dir("XDG_STATE_HOME", ".local/state")?.join("logs");
+    let dir = dirs::state()?.join("logs");
     std::fs::create_dir_all(&dir).map_err(|cause| Error::file("create", &dir, cause))?;
     let name = Timestamp::now().strftime("%Y%m%dT%H%M%S%.3fZ.log");
     let path = dir.join(name.to_string());
