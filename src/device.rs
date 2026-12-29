@@ -33,11 +33,13 @@ const QUIET_LIMIT: Duration = Duration::from_secs(5 * 60);
 /// Every command this program can send. Neither changes stored data, but reading a sector
 /// while the device records makes it reboot, so only `read_page` does that.
 #[derive(Clone, Copy)]
+// @ael-label device-commands
 enum Command {
     StorageStatus,
     ReadSector(u32),
 }
 
+// @ael-label device-commands
 impl fmt::Display for Command {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
