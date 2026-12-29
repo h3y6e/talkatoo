@@ -1,6 +1,8 @@
+mod args;
 mod cli;
 mod debug_log;
 mod device;
+mod dirs;
 mod error;
 mod export;
 mod output;

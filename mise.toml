@@ -1,4 +1,5 @@
 [tools]
 "packslip:github.com/h3y6e/klevar" = "2026.12.6"
+"github:0xff-ai/ael" = "0.3.0"
 mr-boxington = "2.6.1"
-rust = { version = "1.101.0", mr_boxington = true }
+rust = { version = "1.101.0", components = "clippy,rustfmt", mr_boxington = true }

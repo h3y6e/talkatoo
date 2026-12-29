@@ -4,7 +4,7 @@ use serde::Serialize;
 use usage_rs::Args;
 
 use crate::{
-    cli::{Common, PageRange},
+    args::{Common, PageRange},
     error::{Code, Error, Result},
     output::Output,
     page,

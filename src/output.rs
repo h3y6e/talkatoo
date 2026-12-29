@@ -1,8 +1,11 @@
-use std::io::{IsTerminal, Write, stderr, stdout};
+use std::io::{self, IsTerminal, Write, stderr, stdout};
 
 use serde::Serialize;
 
-use crate::error::{Error, Result};
+use crate::{
+    error::{Code, Error, Result},
+    signal,
+};
 
 /// Version of the `--json` records, independent of the CLI version.
 const FORMAT_VERSION: u32 = 1;
@@ -83,6 +86,15 @@ impl Output {
     }
 
     pub fn line(&self, line: &str) -> Result<()> {
-        writeln!(stdout().lock(), "{line}").map_err(Error::stdout)
+        writeln!(stdout().lock(), "{line}").map_err(unwritable)
     }
+}
+
+fn unwritable(cause: io::Error) -> Error {
+    if cause.kind() == io::ErrorKind::BrokenPipe {
+        let mut error = Error::new(Code::OutputClosed, "stdout was closed");
+        error.signal = Some(signal::SIGPIPE);
+        return error;
+    }
+    Error::unexpected("cannot write to stdout", cause)
 }

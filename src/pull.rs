@@ -4,7 +4,7 @@ use serde::Serialize;
 use usage_rs::Args;
 
 use crate::{
-    cli::{Common, PageRange},
+    args::{Common, PageRange},
     device::{Device, Port, QUIET},
     error::{Code, Error, Result},
     output::Output,
@@ -399,5 +399,29 @@ mod tests {
             [STATUS, "ftl read_sector 778", STATUS, "ftl read_sector 779"]
         );
         assert!(Store::new(dir.path(), "42").has_page(10));
+    }
+
+    #[test]
+    fn when_a_page_never_arrives_intact_the_pull_stops_and_leaves_only_whole_pages() {
+        // Arrange
+        let dir = tempfile::tempdir().unwrap();
+        let garbled = dump(11) + "log\r\n";
+        let reads = [dump(10), garbled.clone(), garbled.clone(), garbled];
+        let mut device = fake::device([status_reply(10, 20)], reads.map(fake::read));
+
+        // Act
+        let error = run(&mut device, dir.path(), "10-12").unwrap_err();
+
+        // Assert
+        assert_eq!(error.code, Code::PageGarbled);
+        let store = Store::new(dir.path(), "42");
+        let pages = store.page_path(10).parent().unwrap().to_owned();
+        let files: Vec<_> = std::fs::read_dir(pages)
+            .unwrap()
+            .map(|file| file.unwrap().file_name())
+            .collect();
+        assert_eq!(files, ["10.bin"]);
+        let whole = fixture::sector(10, &FlashPage::default());
+        assert_eq!(store.load_page(10).unwrap(), Some(whole));
     }
 }

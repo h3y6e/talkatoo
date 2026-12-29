@@ -1,5 +1,5 @@
 use std::{
-    env, fs, io,
+    fs, io,
     io::Write,
     path::{Path, PathBuf},
 };
@@ -10,20 +10,6 @@ use crate::error::{Error, Result};
 
 /// Version of the directory layout, independent of the CLI version.
 const LAYOUT: &str = "v1";
-
-pub fn xdg_dir(variable: &str, default: &str) -> Result<PathBuf> {
-    let base = match env::var_os(variable).map(PathBuf::from) {
-        Some(dir) if dir.is_absolute() => dir,
-        _ => env::home_dir()
-            .ok_or_else(|| Error::unexpected("cannot choose a directory", "no home directory"))?
-            .join(default),
-    };
-    Ok(base.join("talkatoo"))
-}
-
-pub fn default_data_dir() -> Result<PathBuf> {
-    xdg_dir("XDG_DATA_HOME", ".local/share")
-}
 
 /// Raw pages and audio of one flash storage, which numbers its pages on its own.
 pub struct Store {
@@ -95,4 +81,29 @@ pub fn write_whole(path: &Path, contents: &[u8]) -> Result<()> {
         Ok(())
     };
     write().map_err(|cause| Error::file("write", path, cause))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Read;
+
+    use super::*;
+
+    #[test]
+    fn when_a_page_is_already_stored_saving_it_again_replaces_the_file_instead_of_rewriting_it() {
+        // Arrange
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path(), "42");
+        store.save_page(10, b"old").unwrap();
+        let mut old = fs::File::open(store.page_path(10)).unwrap();
+
+        // Act
+        store.save_page(10, b"new contents").unwrap();
+
+        // Assert
+        let mut seen = String::new();
+        old.read_to_string(&mut seen).unwrap();
+        assert_eq!(seen, "old");
+        assert_eq!(store.load_page(10).unwrap().unwrap(), b"new contents");
+    }
 }
