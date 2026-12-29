@@ -4,7 +4,7 @@ title: "ストレージとページ番号"
 description: "セクタの構造と CRC、ページ番号の付き方、満杯や消去のときの動作"
 tags: [storage]
 x-klevar-synonyms: ["STORAGE_INSTANCE", "セクタ"]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T20:58:40Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T22:08:29Z }
 sources:
   - id: device
     resource: "実機の測定（1台、firmware 1.1.20）"
@@ -114,7 +114,7 @@ Pendant は録音と状態を、4096バイトのページ単位でフラッシ�
 
 ## 待機中のページ
 
-USB につないだまま録音していないときも、状態とログだけのページが5〜6分ごとに増えた。[^device] ページ数の増加は、録音があったことを意味しない。このとき `@STORAGE_SESSION` は変わらないので、[録音と見分けられる](../interfaces/usb-shell.md#録音中かどうかの見分け方)。
+USB につないだまま録音していないときも、状態とログだけのページが5〜6分ごとに増えた。録音の直後の3分間には、約1分おきに3回増えたこともあった。[^device] ページ数の増加は、録音があったことを意味しない。このとき `@STORAGE_SESSION` は変わらないので、[録音と見分けられる](../interfaces/usb-shell.md#録音中かどうかの見分け方)。
 
 ## 未解決
 
