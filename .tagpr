@@ -1,0 +1,8 @@
+[tagpr]
+	vPrefix = true
+	releaseBranch = main
+	versionFile = Cargo.toml
+	release = draft
+	changelog = false
+	calendarVersioning = YYYY.MM.MICRO
+	postVersionCommand = cargo update --workspace
