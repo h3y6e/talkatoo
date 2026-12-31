@@ -6,14 +6,14 @@ Limitless Pendant の録音を USB で Mac に取り込み、`.ogg` ファイル
 
 ```sh
 cargo build --release
-target/release/talkatoo pull 1200-1231    # Pendant からページをコピーする
-target/release/talkatoo export 1200-1231  # .ogg に変換する
+target/release/talkatoo sync    # Pendant から新しい録音を取り込む
+target/release/talkatoo status  # 空き容量と、まだ取り込んでいない量を表示する
 ```
 
-Pendant の録音は消しません。
+Pendant を USB でつないで実行します。途中で止めても、次の `sync` が続きから取り込みます。Pendant の録音は消しません。
 
-> [!WARNING]
-> Pendant の録音中は読み取れません。`pull` は話し声が 1 分間ないことを確かめてから始め、録音が始まると止まります。もう一度実行すると続きから再開します。
+> [!NOTE]
+> Pendant の録音中は読み取れないため、`sync` は話し声が 1 分間途切れるまで待ちます。取り込みには録音より長い時間がかかります。
 
 ## 関連
 

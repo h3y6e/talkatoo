@@ -1,6 +1,6 @@
 use usage_rs::{Cli, Subcommands};
 
-use crate::{args::Common, export::Export, pull::Pull};
+use crate::{args::Common, status::Status, sync::Sync};
 
 /// Import recordings from a Limitless Pendant over USB
 #[derive(Cli)]
@@ -15,15 +15,15 @@ pub struct Talkatoo {
 
 #[derive(Subcommands)]
 pub enum Command {
-    Pull(Pull),
-    Export(Export),
+    Sync(Sync),
+    Status(Status),
 }
 
 impl Command {
     pub fn common(&self) -> &Common {
         match self {
-            Self::Pull(pull) => &pull.common,
-            Self::Export(export) => &export.common,
+            Self::Sync(sync) => &sync.common,
+            Self::Status(status) => &status.common,
         }
     }
 }

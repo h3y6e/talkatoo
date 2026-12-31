@@ -1,29 +1,89 @@
 {
   "entities": {
-    "requirement.copy_pages": {
+    "requirement.import_recordings": {
       "verifier_symbols": {
-        "crate::pull::tests::when_some_pages_were_copied_before_pulling_a_range_reads_only_the_others": {
-          "file": "src/pull.rs",
-          "signature_hash": "044bdc5d1e066fc0d548aaad089d4b0006aedc4bb544347003e7b78efd902aa6",
-          "body_hash": "5d1d9d0eb071127be2e7f89808c75d06b3157f716852771721ecae254a12f814"
+        "crate::page::tests::when_a_page_began_before_the_clock_was_set_decoding_it_dates_it_from_the_time_of_writing": {
+          "file": "src/page.rs",
+          "signature_hash": "7114bbe730bd3fe743624b25e87400b9f4462fd1eba71c13ab560b9d0cb1bb97",
+          "body_hash": "5f8058000cffd87fc2250cbe541c28c69a2733bdc8526708d538a486ca27d5da"
+        },
+        "crate::sync::tests::when_a_recording_goes_on_after_a_sync_the_next_one_extends_its_file": {
+          "file": "src/sync.rs",
+          "signature_hash": "e7989cdaa7c34d7bc521eebdab5f37d2a2ebbf4b35ff07e0178322107c557215",
+          "body_hash": "00aea41c9c341f06a15e2bdde45b87299a2185ca52d1a545e713f9a578d65e83"
+        },
+        "crate::sync::tests::when_an_interrupted_sync_left_pages_of_another_storage_unconverted_syncing_converts_them": {
+          "file": "src/sync.rs",
+          "signature_hash": "f585b1975b94aaf40a4e1b2e83223b74f4457bc00248567b85693617588ca0d4",
+          "body_hash": "0504aad3fc9b744bf0adf864d0afd3db07d036eb642216874106fd1fe8ef26c7"
+        },
+        "crate::sync::tests::when_no_page_arrives_intact_syncing_fails_and_the_next_one_reads_them_again": {
+          "file": "src/sync.rs",
+          "signature_hash": "6ebd66d75544c87794dda2e8b4e04a17f6f73d4dfe4b22ea66e72516a01e012e",
+          "body_hash": "b77306ff2459286a2b3232177fc8651f4615ef0de31e60df874cc935bac6170d"
+        },
+        "crate::sync::tests::when_nothing_was_imported_syncing_copies_every_held_page_and_writes_one_file_per_recording": {
+          "file": "src/sync.rs",
+          "signature_hash": "e01b77c6b948b8a9def9f2b587d061f8d5d79c7aeb0ea8ed22f8a2d60fb7b658",
+          "body_hash": "67b5c627a82e2217e837b955531cf8621968094ce5146635340426ac4f9bfa3d"
+        },
+        "crate::sync::tests::when_page_numbers_fall_back_twice_syncing_imports_what_was_written_after_the_second_time": {
+          "file": "src/sync.rs",
+          "signature_hash": "92102de780affd3ba62e95270cbfdadea24bc93a9db8030d6f7837c49010c298",
+          "body_hash": "2d1316d9b1b54437d70b6fa724882cc717599a2bf59685b540bee29b6d24451a"
+        },
+        "crate::sync::tests::when_pages_are_erased_or_garbled_syncing_reports_them_and_imports_the_others": {
+          "file": "src/sync.rs",
+          "signature_hash": "68366e1ae4babf8631e5ac97715a1ae29c5e078146742100c06bc4d213d4515f",
+          "body_hash": "56950187ee14be9b1029a1c2637052b22242b5005d1052ad7fdb3e1590ef9226"
+        },
+        "crate::sync::tests::when_some_pages_were_imported_syncing_again_reads_only_the_new_ones": {
+          "file": "src/sync.rs",
+          "signature_hash": "4edc0b99f1add767da88494498753a0fbcb55e15f57d703c68aac4545414fc57",
+          "body_hash": "a1d0fddc747e392cb6eff9d196dd5a377384af8d212d1e8317d3a35122bfebc7"
+        },
+        "crate::sync::tests::when_the_connection_is_lost_during_a_page_read_the_next_sync_continues_from_that_page": {
+          "file": "src/sync.rs",
+          "signature_hash": "5e71f0340c20b906481c16975248d5827671a2ebc6b5930f15a817f359ba36fb",
+          "body_hash": "25f0383d2656fd27496194762c3250cfb59fa8aaac252ed51f6cc03268c503d5"
+        },
+        "crate::sync::tests::when_the_pendant_restarted_after_the_last_pages_were_passed_over_syncing_reads_those_again": {
+          "file": "src/sync.rs",
+          "signature_hash": "5c15e612a998e07d64b71e83feb563f66659a8bee306b8d675ad7a112b73bfc1",
+          "body_hash": "38c661a2dd2b7af9204bc5c1c9af77bc9cbeaeb6f468fb3b2d289419a276f56b"
+        },
+        "crate::sync::tests::when_the_pendant_used_page_numbers_again_syncing_imports_them_beside_the_earlier_recordings": {
+          "file": "src/sync.rs",
+          "signature_hash": "84bf001ed3321b18ad59dfd43ac723eb1ac4a5a447b5d00628ef0103164210a4",
+          "body_hash": "5fc5ec474cc2bf13a5b6931344aaa9222488f9c978fc14bb1f7069fcc2728348"
         }
       }
     },
-    "requirement.export_recordings": {
+    "requirement.show_status": {
       "verifier_symbols": {
-        "crate::export::tests::when_pages_were_copied_exporting_them_twice_writes_the_same_files": {
-          "file": "src/export.rs",
-          "signature_hash": "8c46a7e2b78b71d51e3186ef8933f73e442d47c9eebd3cdc51c145d06f83f937",
-          "body_hash": "e4ec3164ee8a91d2098d43f320a2ef97235623b3cf42f407900f35db4dddf5ec"
+        "crate::device::tests::when_less_than_a_tenth_of_the_pages_is_free_the_room_left_warns_that_the_pendant_is_nearly_full": {
+          "file": "src/device.rs",
+          "signature_hash": "ad63b5d2e8676fe6d3f2398283c6c7bf20d5877859d2299a661db96d758564fc",
+          "body_hash": "3a6cd158b3ca12c9c68726b61f3d0ab91b3a4c862a1ee6d2356812e0f6c7a372"
+        },
+        "crate::sync::tests::when_pages_are_pending_planning_a_sync_counts_them_and_writes_nothing": {
+          "file": "src/sync.rs",
+          "signature_hash": "1dc610db2ed87407972c73992ec7487618a13cf2d2872c10e1c3a585ba4eb9e6",
+          "body_hash": "13f879d8587e3cd1329bf5ea23ccbe2e28fb735eaba1e5bd527583a4bd557345"
+        },
+        "crate::sync::tests::when_the_pendant_restarted_since_the_last_sync_planning_one_says_the_count_may_be_low": {
+          "file": "src/sync.rs",
+          "signature_hash": "f0469b445abda12a0ef8ddbb67933d10a4bbef89e45d4ce8ea8e72f3fb7618ae",
+          "body_hash": "07c1a7f1701dbe17cae24924a25e74e05a2a42ebafa32f9af2313c6c476ca87c"
         }
       }
     },
     "invariant.only_intact_pages": {
       "verifier_symbols": {
-        "crate::device::tests::when_every_copy_of_a_page_is_garbled_reading_it_fails": {
+        "crate::device::tests::when_every_copy_of_a_page_is_garbled_reading_it_returns_no_page": {
           "file": "src/device.rs",
-          "signature_hash": "90a67943a9035fddc7ca278b0eb9c13de367e86b83b7f893391b33942b656c02",
-          "body_hash": "aa4e943b345a9d7b5440e0d5f688dc8c1f72ac132bbab66ec8e381a586eabc5e"
+          "signature_hash": "d98d89527b0127144b6f9acee4eba7f8328f128c72607c27fb8b5c2dd862b224",
+          "body_hash": "f29d1cf8924aa60b2d82346a79e6fc93d0142c61e2b2c69ad5599e144b193810"
         },
         "crate::page::tests::when_a_byte_changed_but_the_dump_is_well_formed_decoding_it_fails": {
           "file": "src/page.rs",
@@ -85,47 +145,52 @@
         "crate::device::tests::when_the_first_copy_of_a_page_is_garbled_reading_it_returns_the_intact_second_copy": {
           "file": "src/device.rs",
           "signature_hash": "03b5c413ecabae2a33d443783bcfb60dee7f21c8d8a1dbd4a7ba9c50be85ed5f",
-          "body_hash": "cfa142c778c3fae523cdaa8c5162814699c7530550a14ee560ebab8095612b75"
+          "body_hash": "cd628a1775fa73b67f47b1a7f1ce6509eba40013096c7c318d7e63ae1f87a656"
         },
-        "crate::pull::tests::when_a_recording_begins_or_the_pendant_restarts_between_pages_the_pull_stops_and_resumes": {
-          "file": "src/pull.rs",
-          "signature_hash": "01e087fb2c2deb73ceea77573cfc82802e20a819fea0375ece5106628f8fc812",
-          "body_hash": "6a41144d246d2461b6731f4dbbf3ad5cee7fd7cd099f198816bfeb28536ce04f"
+        "crate::sync::tests::when_a_recording_begins_right_after_an_idle_page_syncing_waits_60_seconds_before_the_next_page": {
+          "file": "src/sync.rs",
+          "signature_hash": "74e4a7cbc375213067dd1216816509ffa9184d579b64843a95154dc9ef41859b",
+          "body_hash": "11cb4a93bce1e88b33ac15794e645af338f8c4d3115bcffe41af29ad7dab293a"
         },
-        "crate::pull::tests::when_a_recording_begins_while_waiting_again_the_pull_stops_at_once": {
-          "file": "src/pull.rs",
-          "signature_hash": "fed13881cf20eecb2324d016ac6774ea8a7525b92192060d9d3e70ce412d1bcb",
-          "body_hash": "9d9d1d23ed118883bc5a54fcbdad49d9ba1a1d4955c3eac65f51969ab9133565"
+        "crate::sync::tests::when_a_recording_goes_on_as_syncing_starts_nothing_is_read_until_60_seconds_after_its_last_page": {
+          "file": "src/sync.rs",
+          "signature_hash": "2da2eb12297d1daf279460b823172be598e1006969c1ebe50f0df215c7333e4c",
+          "body_hash": "e704f652b9f0d53b0b35aa008b9b34a72e158a40e49529b6447d938580617383"
         },
-        "crate::pull::tests::when_only_the_newest_page_changes_between_pages_pulling_waits_60_seconds_again": {
-          "file": "src/pull.rs",
-          "signature_hash": "8c12f65de77268efd5ed9eebc6f3054208788d5d55b2ee981a47cc3e07bfc2b1",
-          "body_hash": "6ec3dea605ae4323801c1be798ac6381dca56630d24213764a5a215e8f131931"
+        "crate::sync::tests::when_a_session_or_run_changes_while_waiting_syncing_starts_the_60_seconds_again": {
+          "file": "src/sync.rs",
+          "signature_hash": "eb1bc36095c9d1cf2fa6bc46f58a418f6360e3f33676355be08a49186c49eb21",
+          "body_hash": "399be934b8e2af5f0be17672be4fc58806ce54065411ddab71a336133b98b4a0"
         },
-        "crate::pull::tests::when_the_connection_is_lost_during_a_page_read_the_pull_stops_with_the_earlier_pages_kept": {
-          "file": "src/pull.rs",
-          "signature_hash": "39cd1b261aa6f47542f9ba6eb2f500af13af340d8cd06eb3cc832b9c5bacc7ee",
-          "body_hash": "f3f60673f302609e756ad9d5b0b92e02b2b1834517bb83eea689c3ace4e32cf5"
+        "crate::sync::tests::when_one_idle_page_is_stored_while_waiting_syncing_reads_once_it_was_checked_for_10_seconds": {
+          "file": "src/sync.rs",
+          "signature_hash": "998c38801180956788a93a45387f7cb6e0cb9cc2019ebe3d8cee8f96a362f36e",
+          "body_hash": "b6f0b21ee6a3c96414d4fb20d6a7c48214b8a5e614d60071c550ff2c9ea72d35"
         },
-        "crate::pull::tests::when_the_pendant_never_becomes_quiet_pulling_gives_up_without_reading_a_page": {
-          "file": "src/pull.rs",
-          "signature_hash": "41492a1e1985726c784ee8ae288a648fdf4a587d1638d1f8471bb7e53e062506",
-          "body_hash": "6fc58c99b266a2c37575feb8061a4fba65639283ac6a1d82551d21fa44e15757"
+        "crate::sync::tests::when_something_is_stored_between_pages_syncing_waits_10_seconds_for_one_page_and_60_for_a_recording": {
+          "file": "src/sync.rs",
+          "signature_hash": "f2cc8a375699023fc1afb3042f8d53c5e636daec4341b37db975adba6fac8be7",
+          "body_hash": "920d40a4a916d91e24eaaae231c875ba8b63cc15fa0d96da0bb8627277fd6513"
         },
-        "crate::pull::tests::when_the_pendant_restarts_during_a_page_read_the_page_is_not_read_again": {
-          "file": "src/pull.rs",
-          "signature_hash": "09a8161ef75da2f65f73e658a8ece72547a58968165255390d3c6e3ceac578c7",
-          "body_hash": "56107704bbe7277ac40cfb56a8df4a6f9de341d587b8496a608532fc1e86e90e"
+        "crate::sync::tests::when_the_connection_is_lost_during_a_page_read_the_next_sync_continues_from_that_page": {
+          "file": "src/sync.rs",
+          "signature_hash": "5e71f0340c20b906481c16975248d5827671a2ebc6b5930f15a817f359ba36fb",
+          "body_hash": "25f0383d2656fd27496194762c3250cfb59fa8aaac252ed51f6cc03268c503d5"
         },
-        "crate::pull::tests::when_the_storage_changes_while_waiting_pulling_starts_the_60_seconds_again": {
-          "file": "src/pull.rs",
-          "signature_hash": "ea59e1b6055373f8e4890d49bb55c06bff262789852afea25b7d18421dad122b",
-          "body_hash": "ec6ded07d81b262f3828fe47c88584f986bf29e3ed4bb3f273e16bb562762bbf"
+        "crate::sync::tests::when_the_pendant_keeps_recording_syncing_reads_nothing_until_it_was_quiet_for_60_seconds": {
+          "file": "src/sync.rs",
+          "signature_hash": "80b5f08193cf0787b9f4f2a4d3242455ccb1319948017f85a84973547feb3935",
+          "body_hash": "1d565f999c77f291fca20072d2620eee7a496dda30f94753171ab0130e8ca600"
         },
-        "crate::pull::tests::when_the_storage_is_cleared_while_waiting_pulling_reads_no_page": {
-          "file": "src/pull.rs",
-          "signature_hash": "12e7fd9f1de37085e34558811e6fddbf434eab75f76c7150b39a96f09059d0d9",
-          "body_hash": "4f82e03c179401621c454fb1026cfb1c3f5de96be51e70174034ab4374bf423c"
+        "crate::sync::tests::when_the_pendant_restarts_during_a_page_read_the_page_is_read_again_only_after_60_seconds": {
+          "file": "src/sync.rs",
+          "signature_hash": "ac188e8432490641da901dc03c5f23d3b5b11ec7de58fba72d1097147d9d68ad",
+          "body_hash": "48be89d39b9527a71881f0ee1b9b1984f43ed86732dac45fbb62fbccb11a10d3"
+        },
+        "crate::sync::tests::when_the_storage_is_cleared_while_waiting_syncing_imports_the_new_storage_after_60_seconds": {
+          "file": "src/sync.rs",
+          "signature_hash": "2e7237cadaa6a9fd6b05532118deabb4dea4be3c59bc5cc5a18539b8b97ccaa4",
+          "body_hash": "b0cf0ebf2b1235c6ebcfb229b042d7c34ef6126ab68d6f0003095a641cc05d35"
         }
       }
     },
@@ -134,31 +199,31 @@
         "crate::device::tests::when_the_first_copy_of_a_page_is_garbled_reading_it_returns_the_intact_second_copy": {
           "file": "src/device.rs",
           "signature_hash": "03b5c413ecabae2a33d443783bcfb60dee7f21c8d8a1dbd4a7ba9c50be85ed5f",
-          "body_hash": "cfa142c778c3fae523cdaa8c5162814699c7530550a14ee560ebab8095612b75"
+          "body_hash": "cd628a1775fa73b67f47b1a7f1ce6509eba40013096c7c318d7e63ae1f87a656"
         },
-        "crate::pull::tests::when_some_pages_were_copied_before_pulling_a_range_reads_only_the_others": {
-          "file": "src/pull.rs",
-          "signature_hash": "044bdc5d1e066fc0d548aaad089d4b0006aedc4bb544347003e7b78efd902aa6",
-          "body_hash": "5d1d9d0eb071127be2e7f89808c75d06b3157f716852771721ecae254a12f814"
+        "crate::sync::tests::when_no_page_is_new_syncing_neither_waits_nor_reads": {
+          "file": "src/sync.rs",
+          "signature_hash": "a0a16716f3ebf8a7e0093896317fa45691f574b02693724f894997b95b616047",
+          "body_hash": "1c23cced0081ca19e6eba9aa59be37758ba224f17ff207da7a79e9cd6263b964"
         },
-        "crate::pull::tests::when_the_range_exceeds_what_the_device_holds_pulling_it_reads_no_page": {
-          "file": "src/pull.rs",
-          "signature_hash": "b45559c3443d8c5c14b6ea0f1fe77c4fc2544d96af395c012ebde20c2d5fc02a",
-          "body_hash": "9d2e836a236bfe28c8808df9e125d3d6448f18d672e189420630a8858a71c70d"
+        "crate::sync::tests::when_nothing_was_imported_syncing_copies_every_held_page_and_writes_one_file_per_recording": {
+          "file": "src/sync.rs",
+          "signature_hash": "e01b77c6b948b8a9def9f2b587d061f8d5d79c7aeb0ea8ed22f8a2d60fb7b658",
+          "body_hash": "67b5c627a82e2217e837b955531cf8621968094ce5146635340426ac4f9bfa3d"
         }
       }
     },
     "invariant.whole_files": {
       "verifier_symbols": {
-        "crate::pull::tests::when_a_page_never_arrives_intact_the_pull_stops_and_leaves_only_whole_pages": {
-          "file": "src/pull.rs",
-          "signature_hash": "5f7b4a2b600b888956f72e1aef2150c6b5ac52045198615be45a38588caf8066",
-          "body_hash": "e9cc48906425be86d4900f015ef3af733ae64a8fb89f711814707e1a4840416a"
-        },
         "crate::store::tests::when_a_page_is_already_stored_saving_it_again_replaces_the_file_instead_of_rewriting_it": {
           "file": "src/store.rs",
           "signature_hash": "70fd5dbb4f7ffece298cb1ff7aa2af3990762618bbd8419d35609f5b8417c6c3",
-          "body_hash": "18fb7a5791460330e5fd50e7c228af55b9138cac7a976b6ed01569abdc9b8d42"
+          "body_hash": "08caba3bba88e53bfaa68bc00dbebef696a4706b10ff3e5f615d5d50689e88e4"
+        },
+        "crate::sync::tests::when_the_connection_is_lost_during_a_page_read_the_next_sync_continues_from_that_page": {
+          "file": "src/sync.rs",
+          "signature_hash": "5e71f0340c20b906481c16975248d5827671a2ebc6b5930f15a817f359ba36fb",
+          "body_hash": "25f0383d2656fd27496194762c3250cfb59fa8aaac252ed51f6cc03268c503d5"
         }
       }
     },
@@ -176,7 +241,7 @@
       "signatures": {
         "crate::device::Device::read_page": {
           "file": "src/device.rs",
-          "signature_hash": "f40f4e3066933dadbe118be352e2003b9818d9ee4c23da6e8aa741a50279827f"
+          "signature_hash": "0b013ae442e989f1a1362b41a0bc3d852f803755bc80f7e210d907532493090d"
         }
       }
     },
@@ -184,15 +249,7 @@
       "signatures": {
         "crate::device::Device::wait_until_quiet": {
           "file": "src/device.rs",
-          "signature_hash": "4c182cc75c571f0a534e1d45a1755fa7907b136d65b0d9e8e1bfbb11bc361083"
-        }
-      }
-    },
-    "operation.export::run": {
-      "signatures": {
-        "crate::export::Export::run": {
-          "file": "src/export.rs",
-          "signature_hash": "1b5b01832d378288895e0f2b84c7e7cd8d69d4f63ac693ad603ba7df49d41703"
+          "signature_hash": "60d5e1ed67da1195200cbd75d7f11031484c0c7cfdd0f0660ef9c74018ec32ea"
         }
       }
     },
@@ -220,11 +277,19 @@
         }
       }
     },
-    "operation.pull::run": {
+    "operation.status::run": {
       "signatures": {
-        "crate::pull::Pull::run": {
-          "file": "src/pull.rs",
+        "crate::status::Status::run": {
+          "file": "src/status.rs",
           "signature_hash": "1b5b01832d378288895e0f2b84c7e7cd8d69d4f63ac693ad603ba7df49d41703"
+        }
+      }
+    },
+    "operation.store::load_position": {
+      "signatures": {
+        "crate::store::Store::load_position": {
+          "file": "src/store.rs",
+          "signature_hash": "b92b22f79132636833fa2e967e8929298e70f5bb14440242d3b936714c3b1cc4"
         }
       }
     },
@@ -233,6 +298,38 @@
         "crate::store::write_whole": {
           "file": "src/store.rs",
           "signature_hash": "df7d224d00b6fe91cd8c29105bbcc1d4fe3b72523e24379f6ac261719b5baa20"
+        }
+      }
+    },
+    "operation.sync::check_tail": {
+      "signatures": {
+        "crate::sync::Import::check_tail": {
+          "file": "src/sync.rs",
+          "signature_hash": "ff827c3de3c59d000657638ad7417296ee06f15c90358f1fd040b987ee9dac96"
+        }
+      }
+    },
+    "operation.sync::convert": {
+      "signatures": {
+        "crate::sync::Import::convert": {
+          "file": "src/sync.rs",
+          "signature_hash": "e6ce86d1a7bbcc192b1e462eddb0f070ca6ce5d7b04141b3ff9d15ae5daec836"
+        }
+      }
+    },
+    "operation.sync::copy": {
+      "signatures": {
+        "crate::sync::Import::copy": {
+          "file": "src/sync.rs",
+          "signature_hash": "1b0a52570b4a8151e2bbdda3ce304ca1bc99262305996ac7a7882e76f5f9b00e"
+        }
+      }
+    },
+    "operation.sync::run": {
+      "signatures": {
+        "crate::sync::Sync::run": {
+          "file": "src/sync.rs",
+          "signature_hash": "1b5b01832d378288895e0f2b84c7e7cd8d69d4f63ac693ad603ba7df49d41703"
         }
       }
     }

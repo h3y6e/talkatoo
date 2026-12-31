@@ -90,6 +90,10 @@ impl Output {
     }
 }
 
+pub fn counted(count: usize, noun: &str) -> String {
+    format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
+}
+
 fn unwritable(cause: io::Error) -> Error {
     if cause.kind() == io::ErrorKind::BrokenPipe {
         let mut error = Error::new(Code::OutputClosed, "stdout was closed");

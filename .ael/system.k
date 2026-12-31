@@ -4,14 +4,14 @@ import ael.impl
 import ael.ref
 import ext
 
-ael.Requirement("copy_pages") {
-    title = "Copy pages over USB"
-    statement = "A user copies a range of raw flash pages from a Pendant to this computer and can resume an interrupted copy."
+ael.Requirement("import_recordings") {
+    title = "Import new recordings"
+    statement = "A user runs one command, without naming pages, and gets every recording not yet imported from the Pendant as one playable Ogg file; an interrupted import continues without missing or repeated pages."
 }
 
-ael.Requirement("export_recordings") {
-    title = "Export playable recordings"
-    statement = "A user turns copied pages into one playable Ogg file per recording, repeatedly and without the Pendant."
+ael.Requirement("show_status") {
+    title = "Show what is left"
+    statement = "A user sees how much room the Pendant has left, whether it is nearly full, and how much is not yet imported."
 }
 
 ael.Interface("command_line") {
@@ -40,13 +40,6 @@ ael.Constraint("formats_stand_alone") {
     scope = [ref.component("format")]
 }
 
-ael.Constraint("export_without_device") {
-    title = "Export without the device"
-    statement = "Export does not depend on the device component, so copied pages stay convertible when the Pendant is absent."
-    category = "policy"
-    scope = [ref.component("export")]
-}
-
 ael.Constraint("declared_dependencies") {
     title = "Declared dependencies"
     statement = "A component uses only the components it declares, each with the reason it is needed."
@@ -64,8 +57,8 @@ ael.Invariant("read_only_device") {
 ael.Invariant("quiet_before_reading") {
     title = "Quiet before reading"
     category = "safety"
-    statement = "No page is read unless the Pendant was found quiet: its newest page, storage session, and storage run stayed unchanged for 60 seconds, and still were unchanged just before the read."
-    scope = [ref.component("device"), ref.component("pull"), ref.interface("device_shell")]
+    statement = "No page is read unless the Pendant showed no sign of recording for 60 seconds and shows none just before the read. A changed storage session or run is a sign, and so is a newest page that rises again within 10 seconds, or by more than one at once. After a single new page nothing is read until those 10 seconds have passed."
+    scope = [ref.component("device"), ref.component("sync"), ref.interface("device_shell")]
 }
 
 ael.Invariant("only_intact_pages") {
@@ -78,14 +71,14 @@ ael.Invariant("only_intact_pages") {
 ael.Invariant("original_audio") {
     title = "Original audio kept"
     category = "safety"
-    statement = "Exported files hold the Opus packets exactly as the Pendant recorded them, never encoded again."
+    statement = "Audio files hold the Opus packets exactly as the Pendant recorded them, never encoded again."
     scope = [ref.component("format")]
 }
 
 ael.Invariant("whole_files") {
     title = "Whole files only"
     category = "safety"
-    statement = "A page or audio file appears under its final name only once complete, even when a pull is interrupted."
+    statement = "A page or audio file appears under its final name only once complete, even when a sync is interrupted."
     scope = [ref.component("store")]
 }
 
@@ -101,41 +94,41 @@ ext.Component("cli") {
     statement = "Parses the arguments, runs the chosen command, and turns failures into messages and exit codes."
     implements = [ref.interface("command_line")]
     needs = {
-        export = "Offers export as a subcommand."
-        pull = "Offers pull as a subcommand."
         shared = "Uses the common options, output, errors, signals, and debug log."
+        status = "Offers status as a subcommand."
+        sync = "Offers sync as a subcommand."
     }
 }
 
-ext.Component("pull") {
-    title = "Pull command"
-    statement = "Copies the requested pages that are not yet stored from the Pendant into the store, reading only while it is quiet."
-    satisfies = [ref.requirement("copy_pages")]
+ext.Component("sync") {
+    title = "Sync command"
+    statement = "Copies every page not yet imported from the Pendant into the store, reading only while it is quiet, and turns stored pages into one Ogg file per recording."
+    satisfies = [ref.requirement("import_recordings")]
     preserves = [ref.invariant("quiet_before_reading")]
     needs = {
         device = "Reads the storage status, waits for a quiet Pendant, and reads pages."
-        shared = "Takes the common options and reports progress, results, and failures."
-        store = "Skips stored pages and saves new ones."
+        format = "Decodes stored sectors, groups them into recordings, and encodes Ogg."
+        shared = "Takes the common options, reports progress, results, and failures, and stops when interrupted."
+        store = "Keeps the import position, saves and loads pages, and writes audio files."
     }
 }
 
-ext.Component("export") {
-    title = "Export command"
-    statement = "Converts stored pages into one Ogg file per recording without contacting the Pendant."
-    satisfies = [ref.requirement("export_recordings")]
+ext.Component("status") {
+    title = "Status command"
+    statement = "Reports the room left on the Pendant and the pages not yet imported, reading no page and writing no file."
+    satisfies = [ref.requirement("show_status")]
     needs = {
-        format = "Decodes stored sectors, groups them into recordings, and encodes Ogg."
-        shared = "Takes the common options, reports results and failures, and stops when interrupted."
-        store = "Loads pages and writes audio files."
+        device = "Reads the storage status."
+        shared = "Takes the common options and reports results and failures."
+        store = "Loads the import position."
     }
-    barred = { device = "export_without_device" }
 }
 
 ext.Component("device") {
     title = "Pendant connection"
     statement = "Finds the Pendant, sends the read-only commands, reads pages only while it is quiet, and returns only those that arrived intact."
     consumes = [ref.interface("device_shell")]
-    satisfies = [ref.requirement("copy_pages")]
+    satisfies = [ref.requirement("import_recordings"), ref.requirement("show_status")]
     preserves = [ref.invariant("read_only_device"), ref.invariant("quiet_before_reading"), ref.invariant("only_intact_pages"), ref.invariant("private_debug_log")]
     needs = {
         format = "Checks that a dump holds the requested page."
@@ -148,21 +141,21 @@ ext.Component("format") {
     title = "Page and recording formats"
     statement = "Decodes flash pages, rejecting any that are not exactly the requested one, and joins their audio into Ogg Opus recordings."
     implements = [ref.interface("flash_page")]
-    satisfies = [ref.requirement("export_recordings")]
+    satisfies = [ref.requirement("import_recordings")]
     preserves = [ref.invariant("only_intact_pages"), ref.invariant("original_audio")]
     needs = { shared = "Reports audio that cannot be converted." }
     barred = {
         cli = "formats_stand_alone"
         device = "formats_stand_alone"
-        export = "formats_stand_alone"
-        pull = "formats_stand_alone"
+        status = "formats_stand_alone"
         store = "formats_stand_alone"
+        sync = "formats_stand_alone"
     }
 }
 
 ext.Component("store") {
-    title = "Page and audio store"
-    statement = "Keeps raw pages and audio files on disk, separately for each flash storage of a Pendant."
+    title = "Page, audio, and position store"
+    statement = "Keeps raw pages, audio files, and the import position on disk, separately for each flash storage of a Pendant and for each series of page numbers in it."
     preserves = [ref.invariant("whole_files")]
     needs = { shared = "Reports failed file operations." }
 }
@@ -180,11 +173,11 @@ ext.Component("serialport") {
 
 _files: {str: [str]} = {
     cli = ["main", "cli"]
-    pull = ["pull"]
-    export = ["export"]
+    sync = ["sync"]
+    status = ["status"]
     device = ["device"]
     format = ["page", "recording"]
-    store = ["store"]
+    store = ["store", "position"]
     shared = ["args", "output", "error", "signal", "debug_log", "dirs"]
 }
 
