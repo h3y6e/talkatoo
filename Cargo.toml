@@ -20,5 +20,15 @@ signal-hook = "0.4.7"
 tempfile = "3.27.0"
 usage-rs = "7.8.0"
 
+[dev-dependencies]
+btleplug = "0.13.7"
+futures = "0.3.34"
+tokio = { version = "1.55.1", features = ["macros", "rt-multi-thread", "signal", "sync", "test-util", "time"] }
+uuid = "1.30.1"
+
+[[example]]
+name = "bluetooth_transfer"
+test = true
+
 [lints.rust]
 unsafe_code = "forbid"
