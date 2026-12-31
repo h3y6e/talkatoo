@@ -1,10 +1,10 @@
 ---
 type: Interface
 title: "Bluetooth のプロトコル"
-description: "Bluetooth LE での転送、ペアリング、削除の意味、転送の開始位置。加える価値の判断を含む"
+description: "Bluetooth LE での転送、ペアリング、録音中の転送、削除の意味、転送の開始位置。加える価値の判断を含む"
 tags: [bluetooth]
 x-klevar-synonyms: ["BLE"]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T20:13:29Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-31T07:16:27Z }
 sources:
   - id: device
     resource: "実機の測定（1台、firmware 1.1.20）"
@@ -54,6 +54,22 @@ sources:
     resource: https://github.com/MAkcanca/pendant-cli/blob/5e0eace94042096a74944861cc4d60060cd3aa8f/README.md
     title: "pendant-cli README"
     x-klevar-accessed: 2026-12-30
+  - id: earshot-handoff
+    resource: https://github.com/nickpending/earshot/blob/f0681f33c628406fe114373e291ff3330038c97b/docs/HANDOFF.md
+    title: "earshot HANDOFF.md"
+    x-klevar-accessed: 2026-12-30
+  - id: earshot-protocol
+    resource: https://github.com/nickpending/earshot/blob/f0681f33c628406fe114373e291ff3330038c97b/docs/protocol.md
+    title: "earshot protocol.md"
+    x-klevar-accessed: 2026-12-30
+  - id: unwind-how
+    resource: https://github.com/nikivanoff/unwind/blob/e5da39bf1b0cca1a32298e82cd4418f951ec399b/docs/HOW_IT_WORKS.md
+    title: "unwind HOW_IT_WORKS.md"
+    x-klevar-accessed: 2026-12-30
+  - id: omi-stall
+    resource: https://github.com/BasedHardware/omi/pull/12268
+    title: "Omi PR #12268"
+    x-klevar-accessed: 2026-12-30
 ---
 
 # Bluetooth のプロトコル
@@ -62,11 +78,12 @@ Pendant は Bluetooth LE で録音を送る。プロトコルは公開されて�
 
 ## 追加する価値
 
-USB で読めるなら、Bluetooth は必須ではない。加える価値があるのは、たまった録音を速く取り出したいときと、ケーブルなしで同期したいときである。
+USB の読み取りは、録音の開始と重なると[マイクを止める](usb-shell.md#マイクの停止)。Bluetooth なら避けられると推定できるので（[録音中の転送](#録音中の転送)）、録音モードのまま取り込みたいときは、Bluetooth に加える価値がある。たまった録音を速く取り出したいときと、ケーブルなしで同期したいときにも役立つ。
 
 | | USB | Bluetooth |
 | --- | --- | --- |
-| 速さ | 録音の長さより遅い（実測[^device]） | 約10 KB/s（1.1.20[^aldrin-readme]）、約100 KB/s（版の記載なし[^extractor-readme]） |
+| 録音モードのままの読み取り | マイクが止まる、または再起動する（実測[^device]） | おそらく安全（静的解析とログからの推定。繰り返しの実測はない） |
+| 速さ | 録音の長さより遅い（実測[^device]） | 約10 KB/s（1.1.20[^aldrin-readme]）、約16ページ/秒（版の記載なし[^earshot-handoff]）、約100 KB/s（版の記載なし[^extractor-readme]） |
 | ペアリング | 不要 | 必要。相手は1台だけ |
 | 読み取りの単位 | 任意のページ | 古い順の連続送信 |
 | 空きを増やす方法 | 全消去など | ページ番号までの削除 |
@@ -95,13 +112,16 @@ USB で読めるなら、Bluetooth は必須ではない。加える価値があ
 | 10 | 工場出荷状態への初期化 | **すべて消す** |
 | 11 | 再起動 | 接続が切れる |
 | 14、21 | 機器の情報と状態の取得 | なし |
-| 15 | ペアリングの解除 | 引数によって動作が変わる |
+| 15 | ペアリングの解除 | 引数によって動作が変わる。録音も止める[^firmware] |
+| 18 | 録音の停止 | [待機モード](../devices/pendant.md#録音モードと待機モード)に切り替える[^firmware] |
 | 25 | 録音の全消去 | **録音を消す** |
 | 27 | 出荷モード | 使わない |
 | 28 | 公開鍵の設定 | [暗号化](../formats/encryption.md)を有効にする |
 | 29、31 | ファームウェアの更新 | 使わない |
 
-コマンド8は `{1: まとめて送る, 2: リアルタイム}` を取る。`{1,0}` が保存済みページの送信、`{0,1}` がリアルタイム送信、`{0,0}` が本体への録音だけである。[^nbramia-protocol]
+コマンド8は `{1: まとめて送る, 2: リアルタイム}` を取る。`{1,0}` が保存済みページの送信、`{0,1}` がリアルタイム送信、`{0,0}` が本体への録音だけである。[^nbramia-protocol] 1.1.20 の静的解析では、選んだ方法を `sync_mode` として本体の設定に保存する。録音モードは変えない。[^firmware]
+
+コマンド21の返答の項目7は、本体のモードと録音の状態を表すとみられる。earshot の実測では、空なら待機モード、1なら録音モードで話し声なし、2なら録音中だった（3件の観察）。[^earshot-protocol]
 
 ## ペアリング
 
@@ -109,6 +129,32 @@ USB で読めるなら、Bluetooth は必須ではない。加える価値があ
 - 覚えられる相手は1台である。[^nbramia-protocol] 1.1.20 のイメージにも、古い相手を先に解除するよう求めて新しいペアリングを断る文言がある。[^firmware]
 - 相手を替えるには、[録音を消すボタン操作](../devices/pendant.md#ボタン操作)か、録音を残せる USB の [`ble unpair`](usb-shell.md#ble-unpair) を使う。
 - ペアリング済みの相手は、起動直後に自動で接続し、録音を受け取って削除することがある。実機では、このとき録音も止められた。[^device] 別の方法で取り出す前に、接続を切っておく。
+- 待機モードのときにペアリングが完了すると、録音モードに切り替わる（静的解析）。[^firmware]
+- USB につないでいる間の広告は、資料と実機で違う。nbramia/pendant は `allow_recording_on_usb` が偽なら広告しないとするが[^nbramia-protocol]、実機では、この値が0で USB につないだまま起動しても、広告の開始がログに残り、スマートフォンが接続した。[^device]
+
+## 録音中の転送
+
+USB の [`ftl read_sector`](usb-shell.md#マイクの停止) と違い、コマンド8の `{1,0}` は、録音モードのまま使ってもおそらく安全である。録音の開始と転送を何度も重ねた実測は、まだない。
+
+静的解析（1.1.20）で分かったこと:[^firmware]
+
+- ページは、送信専用の固定のバッファに1つずつ読み込む。マイク専用のメモリは使わない。
+- フラッシュ用のロックを持つのは、1ページを読む間だけである。要求用のロックも、送信の前に離す。
+- 送信に失敗すると100ミリ秒待って送り直し、切断すると転送をやめる。どちらの間も、これらのロックは持たない。
+- 音声用のスレッドの優先度は、保存用と送信用のスレッドより高い。
+
+実機のログで分かったこと:[^device]
+
+- スマートフォンへの転送では、読み出しと送信を合わせて1ページ平均約40ミリ秒だった（8ページ）。マイクのバッファの約120ミリ秒より短い。読み出しだけの最大時間は分からない。
+- 転送を有効にしたまま録音が始まり、約1.4秒後に転送が終わったことが1回ある。マイクのエラーはなかった。録音の開始と読み出しが同じ瞬間に重なったかどうかは分からない。
+
+以上から、録音の開始が待たされても1ページ分の短い時間で済み、マイクは止まらないと推定できる。
+
+第三者の報告は分かれる。
+
+- earshot は macOS で、話し声を流し続けながら約107秒転送し、その間の音声が107.4秒残ったとする。[^earshot-handoff] 録音の開始との重なりは試していない。
+- unwind は Bluetooth だけで読むツールだが、同じ `-12` と `-61` のエラーでマイクが止まり、再起動するまで録音を失ったことがある。会話中の大量の削除の後に起きたことがあるという。[^unwind-how] 1.1.20 の静的解析では、[コマンド7](#削除と再送)が要求用のロックを全ページを消し終えるまで離さないので[^firmware]、録音の開始と重なれば同じ故障になりうると推定できる。すべての故障の原因が削除だったとは書かれていない。
+- Omi の開発者は、録音中は保存済みのページを送れないとする。[^omi-stall] 測定は示しておらず、earshot の結果とこの実機のログに合わない。
 
 ## 転送の開始位置
 
@@ -145,6 +191,7 @@ Bluetooth の確認は、接続とコマンド8だけでも本体の状態を変
 | --- | --- |
 | 1.1.20 の実機で、`{1,0}` のたびに最古へ戻るか | `{1,0}` で数ページを受け取り、`{0,0}` の後に再び `{1,0}` を送って、最初の番号を比べる。コマンド7は送らない |
 | 1.1.20 でリアルタイム送信は動くか | `{0,1}` を30秒続け、種別が1のメッセージを数えてから `{0,0}` に戻す |
+| 録音モードのまま `{1,0}` で送らせても、マイクは止まらないか | 転送を続けながら、録音の開始を20回重ねる。USB のログにマイクのエラーがなく、20回分の音声が届くことを確かめる |
 | macOS での速さはどれくらいか | `{1,0}` で約200ページを受け取り、時間を測る |
 | ペアリングの失敗で、既存の相手が消えるか | 消さずに確かめる方法はない。1.1.20 には、失敗時に解除を呼ぶとみられる処理がある[^firmware] |
 
@@ -160,3 +207,7 @@ Bluetooth の確認は、接続とコマンド8だけでも本体の状態を変
 [^unwind-main]: [unwind main.py](https://github.com/nikivanoff/unwind/blob/e5da39bf1b0cca1a32298e82cd4418f951ec399b/worker/main.py)
 [^wordfob-readme]: [wordfob README](https://github.com/upnorthmedia/wordfob/blob/5c05d4a6e0cf965597b9678f7dd887462e045df0/README.md)
 [^pendant-cli-readme]: [pendant-cli README](https://github.com/MAkcanca/pendant-cli/blob/5e0eace94042096a74944861cc4d60060cd3aa8f/README.md)
+[^earshot-handoff]: [earshot HANDOFF.md](https://github.com/nickpending/earshot/blob/f0681f33c628406fe114373e291ff3330038c97b/docs/HANDOFF.md)
+[^earshot-protocol]: [earshot protocol.md](https://github.com/nickpending/earshot/blob/f0681f33c628406fe114373e291ff3330038c97b/docs/protocol.md)
+[^unwind-how]: [unwind HOW_IT_WORKS.md](https://github.com/nikivanoff/unwind/blob/e5da39bf1b0cca1a32298e82cd4418f951ec399b/docs/HOW_IT_WORKS.md)
+[^omi-stall]: [Omi PR #12268](https://github.com/BasedHardware/omi/pull/12268)

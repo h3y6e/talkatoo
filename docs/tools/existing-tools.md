@@ -3,7 +3,7 @@ type: Tool
 title: "既存のツールの比較"
 description: "Pendant から録音を読む第三者のツールの、読み方、録音を消す時点、録音を失う欠陥"
 tags: [comparison]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T19:33:06Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-31T07:16:27Z }
 sources:
   - id: nbramia-protocol
     resource: https://github.com/nbramia/pendant/blob/94633d24df8bd6c74504398392354dac03854a1c/docs/protocol.md
@@ -74,6 +74,8 @@ sources:
 | 読む範囲 | `OLDEST` から `NEWEST` まで[^nbramia-drain] | 既定ではセクタ70016〜95999の固定。手前の録音は読まない[^extractor-ogg] |
 | 途中で切れた出力 | 検出せず、そのページを飛ばす[^nbramia-drain] | 1バイトでもあれば成功とする[^extractor-ogg] |
 | ページ番号と CRC の照合 | しない[^nbramia-drain] | しない[^extractor-ogg] |
+
+どちらも `ftl read_sector` で読むので、録音モードのまま使うと[マイクが止まる](../interfaces/usb-shell.md#マイクの停止)おそれがある。
 
 nbramia/pendant は位置の式と FlashPage の資料が最も詳しい。ただし、取り出しのコードには録音を失う経路がある。
 
