@@ -4,7 +4,7 @@ title: "FlashPage"
 description: "1ページ分の音声と状態を入れた Protocol Buffers の形式、時刻の求め方、Ogg への変換"
 tags: [audio]
 x-klevar-synonyms: ["flash_page"]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T20:58:40Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-31T07:16:27Z }
 sources:
   - id: flash-page-proto
     resource: https://github.com/MAkcanca/pendant-cli/blob/5e0eace94042096a74944861cc4d60060cd3aa8f/proto/flash_page.proto
@@ -98,7 +98,7 @@ chunk の差は、ページの先頭で `-1` や `-2` になることがあっ�
 - 同じ起動の番号（セクタの `0x06`）を持つ別のページで、`ページの時刻 - 起動後の時間` を求め、起動後の時間に足す。この差は、同じ起動のページでは1ミリ秒も違わなかった。
 - セクタの `0x16` を使う。時計が戻る前に始まったページでも、正しい Unix 時刻が入っていた。ただし、これは秒単位で、**ページを書き込む頃**の時刻である。ページの時刻として使うには、最後の chunk の差を引く。該当するページでは、引いた値と1つ目の方法の結果との差は1秒未満だった。
 
-どちらの方法も、本体の時計が正しいことが前提になる。[録音中の読み取り](../interfaces/usb-shell.md#録音中は読まない)で異常終了したときは、再起動のたびに時計が前の時刻へ戻り、後に書かれたページの `0x16` が、前に書かれたページより小さくなった。[^device] 並べる順は時刻ではなくページ番号で決める。ずれの大きさは、`storage status` の `@TIME` を読み取る側の時計と比べれば分かる。
+どちらの方法も、本体の時計が正しいことが前提になる。[録音中の読み取り](../interfaces/usb-shell.md#録音中の再起動)で異常終了したときは、再起動のたびに時計が前の時刻へ戻り、後に書かれたページの `0x16` が、前に書かれたページより小さくなった。[^device] 並べる順は時刻ではなくページ番号で決める。ずれの大きさは、`storage status` の `@TIME` を読み取る側の時計と比べれば分かる。
 
 `0x16` は USB で読んだときだけ使える。Bluetooth のメッセージに、この時刻の項目はない。[^server-proto]
 

@@ -1,10 +1,10 @@
 ---
 type: Device
 title: "Limitless Pendant"
-description: "本体の容量、ボタン操作と録音が消える操作、サービス終了後の状態、ハードウェア"
+description: "本体の容量、ボタン操作と録音が消える操作、録音モードと待機モード、サービス終了後の状態、ハードウェア"
 tags: [hardware]
 x-klevar-synonyms: ["Pendant"]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T19:27:44Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-31T07:16:27Z }
 sources:
   - id: 9to5mac
     resource: https://9to5mac.com/2025/12/05/rewind-limitless-meta-acquisition/
@@ -49,6 +49,14 @@ sources:
   - id: nbramia-protocol
     resource: https://github.com/nbramia/pendant/blob/94633d24df8bd6c74504398392354dac03854a1c/docs/protocol.md
     title: "nbramia/pendant docs/protocol.md"
+    x-klevar-accessed: 2026-12-30
+  - id: firmware
+    resource: https://github.com/COREkunas/RePendant/releases/tag/factory-app-v1.1.20-research
+    title: "純正 firmware 1.1.20 のイメージ（静的解析）"
+    x-klevar-accessed: 2026-12-30
+  - id: earshot-protocol
+    resource: https://github.com/nickpending/earshot/blob/f0681f33c628406fe114373e291ff3330038c97b/docs/protocol.md
+    title: "earshot protocol.md"
     x-klevar-accessed: 2026-12-30
 ---
 
@@ -99,7 +107,7 @@ Limitless は2025年12月5日に Meta による買収を発表し、同じ日に
 | 操作 | 結果 | 録音 |
 | --- | --- | --- |
 | 短く1回押す | その時点に印を付ける[^limitful-pendant] | 残る |
-| 2秒押し続ける | 電源を切り替える[^limitful-pendant] | 残る |
+| 2秒押し続ける | 電源を切り替えるとされるが[^limitful-pendant]、1.1.20 では[録音モードと待機モード](#録音モードと待機モード)を切り替える[^firmware] | 残る |
 | 押して離し、すぐに押し続ける | 工場出荷状態に戻り、ペアリング待ちになる[^limitful-pendant][^lesslimitless-hardware] | **同期していない録音が消える** |
 | 赤の点灯中に10秒以上押し続ける | リカバリーモードを抜ける[^lesslimitless-hardware] | 資料に記載なし |
 
@@ -107,6 +115,19 @@ Limitless は2025年12月5日に Meta による買収を発表し、同じ日に
 > 「ペアリングのための操作」は初期化の操作と同じである。録音を残したまま相手を替えるには、[USB シェル](../interfaces/usb-shell.md)の `ble unpair` を使う。
 
 実機では、ボタンを長く押しすぎると本体が再起動した（`Reset cause: PIN`）。録音は残ったが、USB の接続は切れた。[^device] 初期化の2回目の押下が遅れると、赤の点灯になる。[^omi-faq]
+
+### 録音モードと待機モード
+
+録音モードの本体は、話し声を待ち、検出すると録音する。待機モードの本体は、動いていてもマイクを使わず、録音しない。
+
+- 静的解析: ボタンの2秒の長押し、Bluetooth の[録音停止のコマンド](../interfaces/bluetooth.md#コマンド)、シェルの `button push long` は、どれも同じイベントを出す。ログではどれも `BUTTON_LONG_PRESS` になる。ボタンとシェルは今のモードを反対に切り替え、Bluetooth のコマンドは録音モードのときだけ働く。[^firmware]
+- 実機のログ: 待機モードからの長押しで `Waking up from idle mode after event BUTTON_LONG_PRESS` が出て、録音が始まった。待機モードへの切り替えは、スマートフォンからの停止の要求によるものを1回見ただけで、ボタンによるものは見ていない。[^device] earshot は、ボタンの長押しで待機モードに入ったログを報告している。[^earshot-protocol]
+
+待機モードに入ったことは、本体のログの `Device mode set to IDLE_MODE` で分かる。
+
+- 静的解析: この行は、音声用のスレッドを止めることに成功した後にだけ出る。止められなければ `Cannot stop audio recording` になる。[^firmware]
+- 実機のログ: ログは本体にたまり、後からシリアルポートを開いても届いた。約35分後に開いて受け取ったことがある。一度読むと、次には届かない。[^device] たまる上限は分からない。
+- `storage status` には、モードを示す項目がない。無言の録音モードと待機モードは、ページの増え方もほぼ同じである。[^device]
 
 ## ランプ
 
@@ -156,3 +177,5 @@ USB-C で充電する。Power Delivery の充電器は使わない。[^limitful-
 [^lesslimitless-hardware]: [lesslimitless PENDANT_HARDWARE.md](https://github.com/Shadester/lesslimitless/blob/de981d6a3127b295e52db4deef143c3bc2ec462c/docs/PENDANT_HARDWARE.md)
 [^omi-faq]: [Omi FAQ: Using your Limitless Pendant with Omi](https://help.omi.me/en/articles/13068083-faq-using-your-limitless-pendant-with-omi)
 [^nbramia-protocol]: [nbramia/pendant docs/protocol.md](https://github.com/nbramia/pendant/blob/94633d24df8bd6c74504398392354dac03854a1c/docs/protocol.md)
+[^firmware]: [純正 firmware 1.1.20 のイメージ（静的解析）](https://github.com/COREkunas/RePendant/releases/tag/factory-app-v1.1.20-research)
+[^earshot-protocol]: [earshot protocol.md](https://github.com/nickpending/earshot/blob/f0681f33c628406fe114373e291ff3330038c97b/docs/protocol.md)
